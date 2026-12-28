@@ -166,6 +166,34 @@ button { cursor: pointer; }
 .stat-value.accent { color: var(--teal); }
 .stat-value.warn { color: var(--danger); }
 
+/* 专题训练 */
+.topic-section {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 20px 22px; box-shadow: var(--shadow-sm);
+  margin: 20px 0;
+}
+.topic-section .panel-head { margin-bottom: 16px; }
+.panel-sub { margin: 3px 0 0; font-size: 12.5px; color: var(--text-3); }
+.topic-multiplier {
+  font-size: 12px; font-weight: 700; color: var(--teal);
+  background: var(--teal-soft); border-radius: 999px; padding: 4px 11px; white-space: nowrap;
+}
+.topic-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+.topic-card {
+  display: flex; flex-direction: column; gap: 8px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 14px 14px 13px;
+  transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.topic-card:hover { transform: translateY(-2px); border-color: var(--primary); box-shadow: var(--shadow-md); }
+.topic-card-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.topic-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.topic-count { font-size: 11px; color: var(--text-3); }
+.topic-name { font-size: 15px; font-weight: 700; margin: 0; }
+.topic-quota { font-size: 12px; color: var(--text-2); }
+.topic-quota b { font-size: 20px; color: var(--primary); font-weight: 750; margin-right: 2px; }
+.topic-card .btn { margin-top: auto; width: 100%; padding: 7px 10px; font-size: 13px; }
+
 /* 首页面板 */
 .home-columns { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; }
 .panel {
@@ -204,6 +232,7 @@ button { cursor: pointer; }
   background: var(--primary-soft); border-radius: 999px; padding: 4px 11px;
 }
 .mode-badge.wrong-mode { color: var(--danger); background: var(--danger-soft); }
+.mode-badge.topic-mode { color: var(--teal); background: var(--teal-soft); }
 .progress-text { font-size: 14px; color: var(--text-2); }
 .progress-text strong { color: var(--text); font-size: 16px; }
 .timer {
@@ -414,12 +443,16 @@ button { cursor: pointer; }
   .hero { padding: 28px 24px; }
   .hero-art { display: none; }
   .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .topic-grid { grid-template-columns: repeat(3, 1fr); }
   .home-columns { grid-template-columns: 1fr; }
 }
 @media (max-width: 560px) {
   .wrap { padding: 16px 14px 70px; }
   .topbar-inner { padding: 10px 14px; }
   .bank-chip { display: none; }
+  .topic-section { padding: 16px 14px; }
+  .topic-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .topic-card { padding: 12px; }
   .hero { padding: 24px 20px; }
   .q-card { padding: 16px 16px 18px; }
   .submit-bar { flex-direction: column; align-items: stretch; }
@@ -491,6 +524,17 @@ button { cursor: pointer; }
 
       <div class="stats-grid" id="stats-grid"></div>
 
+      <section class="topic-section" id="topic-section">
+        <div class="panel-head">
+          <div>
+            <h2>专题训练</h2>
+            <p class="panel-sub">按题型集中突破 · 每个专题的题量为正常组卷的 3 倍，随机抽题</p>
+          </div>
+          <span class="topic-multiplier">×3 强化</span>
+        </div>
+        <div class="topic-grid" id="topic-grid"></div>
+      </section>
+
       <div class="home-columns">
         <div class="panel">
           <div class="panel-head">
@@ -500,6 +544,7 @@ button { cursor: pointer; }
             <li><span class="rule-dot"></span><div><strong>固定配比，随机抽题</strong><p>每套试卷从题库中随机抽取 5 道填空、5 道选择、3 道名词解释、3 道简答、2 道计算，共 18 题；每次开卷题目不重复组合。</p></div></li>
             <li><span class="rule-dot"></span><div><strong>提交后显示错题</strong><p>选择题按标准答案自动判分；填空与主答题按参考答案关键词初判，并可在每道题下方自行「判定为正确 / 判定为错误」，错题列表实时同步。</p></div></li>
             <li><span class="rule-dot"></span><div><strong>全部题目给答案与解析</strong><p>交卷后每道题下方均展示你的作答、参考答案与详细解析（含计算步骤与答题要点），错题本自动保存在本机浏览器中。</p></div></li>
+            <li><span class="rule-dot"></span><div><strong>五大题型专题训练</strong><p>首页「专题训练」按题型单独开卷，题量均为正常组卷的 3 倍（15 填空 / 15 选择 / 9 名词解释 / 9 简答 / 6 计算），同样支持交卷看错题、答案与解析。</p></div></li>
           </ul>
         </div>
         <div class="panel">
@@ -2601,13 +2646,20 @@ window.QUESTION_BANK = {
   if (!BANK) { return; }
 
   const TYPES = ["fill", "choice", "term", "short", "calc"];
+  const SPECIAL_MULTIPLIER = 3;
   const META = {
-    fill: { label: "填空题", short: "填空", quota: 5 },
-    choice: { label: "选择题", short: "选择", quota: 5 },
-    term: { label: "名词解释", short: "名词解释", quota: 3 },
-    short: { label: "简答题", short: "简答", quota: 3 },
-    calc: { label: "计算题", short: "计算", quota: 2 },
+    fill: { label: "填空题", short: "填空", quota: 5, color: "#2453c7" },
+    choice: { label: "选择题", short: "选择", quota: 5, color: "#0e9f8e" },
+    term: { label: "名词解释", short: "名词解释", quota: 3, color: "#7c3aed" },
+    short: { label: "简答题", short: "简答", quota: 3, color: "#d97706" },
+    calc: { label: "计算题", short: "计算", quota: 2, color: "#dc2626" },
   };
+  const visibleTypes = () => state.mode === "topic" ? [state.topicType] : TYPES;
+  function modeLabel(mode, topicType) {
+    if (mode === "wrong") return "错题重练";
+    if (mode === "topic" && topicType && META[topicType]) return META[topicType].label + "专题";
+    return "随机组卷";
+  }
   const KEY_WRONG = "shiti_survey_wrong_v1";
   const KEY_HISTORY = "shiti_survey_history_v1";
   const KEY_THEME = "shiti_survey_theme_v1";
@@ -2617,6 +2669,7 @@ window.QUESTION_BANK = {
 
   const state = {
     mode: "random",
+    topicType: null,
     questions: [],
     answers: {},
     statuses: {},
@@ -2701,7 +2754,11 @@ window.QUESTION_BANK = {
     return { status: (score >= threshold && text.length >= minLen) ? "right" : "wrong", score };
   }
 
-  function sampleQuestions(mode) {
+  function sampleQuestions(mode, topicType = null) {
+    if (mode === "topic" && topicType && META[topicType]) {
+      const quota = META[topicType].quota * SPECIAL_MULTIPLIER;
+      return { questions: shuffle(pools[topicType]).slice(0, quota), supplemented: false };
+    }
     const wrongIds = new Set(load(KEY_WRONG, []));
     const picked = [];
     let supplemented = false;
@@ -2759,6 +2816,18 @@ window.QUESTION_BANK = {
     ).join("") + `<span class="quota-chip"><b>${TYPES.reduce((s, t) => s + META[t].quota, 0)}</b><span>题 / 套</span></span>`;
   }
 
+  function renderTopicGrid() {
+    $("topic-grid").innerHTML = TYPES.map(t => {
+      const q = META[t].quota * SPECIAL_MULTIPLIER;
+      return `<div class="topic-card">
+        <div class="topic-card-head"><span class="topic-dot" style="background:${META[t].color}"></span><span class="topic-count">题库 ${pools[t].length} 题</span></div>
+        <h3 class="topic-name">${META[t].label}专题</h3>
+        <div class="topic-quota">随机抽 <b>${q}</b> 题 · 常规 ${META[t].quota} 题 ×${SPECIAL_MULTIPLIER}</div>
+        <button class="btn btn-outline btn-sm" data-topic="${t}">开始专项练习</button>
+      </div>`;
+    }).join("");
+  }
+
   function renderHome() {
     const wrongIds = load(KEY_WRONG, []);
     const history = load(KEY_HISTORY, []);
@@ -2777,7 +2846,7 @@ window.QUESTION_BANK = {
     $("history-list").innerHTML = history.length ? history.slice(0, 5).map(h => {
       const d = new Date(h.ts);
       const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-      return `<div class="history-item"><div class="hi-left"><span class="hi-title">${h.mode === "wrong" ? "错题重练" : "随机组卷"} · 用时 ${formatTime(h.durationSec || 0)}</span><span class="hi-date">${date} · 错题 ${h.wrong} 题</span></div><span class="hi-score">${h.right}/${h.total}<small> 正确</small></span></div>`;
+      return `<div class="history-item"><div class="hi-left"><span class="hi-title">${modeLabel(h.mode, h.topicType)} · 用时 ${formatTime(h.durationSec || 0)}</span><span class="hi-date">${date} · 错题 ${h.wrong} 题</span></div><span class="hi-score">${h.right}/${h.total}<small> 正确</small></span></div>`;
     }).join("") : `<div class="empty-hint">还没有练习记录，点击上方「开始刷题」生成第一套卷</div>`;
 
     $("btn-wrong-practice").disabled = wrongIds.length === 0;
@@ -2787,10 +2856,11 @@ window.QUESTION_BANK = {
     $("view-quiz").classList.add("hidden");
   }
 
-  function startQuiz(mode) {
+  function startQuiz(mode, topicType = null) {
     stopTimer();
-    const { questions, supplemented } = sampleQuestions(mode);
+    const { questions, supplemented } = sampleQuestions(mode, topicType);
     state.mode = mode;
+    state.topicType = topicType;
     state.questions = questions;
     state.answers = {};
     state.statuses = {};
@@ -2812,8 +2882,9 @@ window.QUESTION_BANK = {
   }
 
   function renderSectionNav() {
-    const counts = Object.fromEntries(TYPES.map(t => [t, state.questions.filter(q => q.type === t && answeredCount(q)).length]));
-    $("section-nav").innerHTML = TYPES.map(t => {
+    const types = visibleTypes();
+    const counts = Object.fromEntries(types.map(t => [t, state.questions.filter(q => q.type === t && answeredCount(q)).length]));
+    $("section-nav").innerHTML = types.map(t => {
       const qs = state.questions.filter(q => q.type === t);
       const done = counts[t] === qs.length;
       return `<button class="nav-pill ${done ? "done" : ""}" data-jump="${t}">${META[t].short}<span class="np-count">${counts[t]}/${qs.length}</span></button>`;
@@ -2824,8 +2895,9 @@ window.QUESTION_BANK = {
     $("progress-total").textContent = total;
     $("progress-fill").style.width = (total ? done / total * 100 : 0) + "%";
     const badge = $("mode-badge");
-    badge.textContent = state.mode === "wrong" ? "错题重练" : "随机组卷";
+    badge.textContent = modeLabel(state.mode, state.topicType);
     badge.classList.toggle("wrong-mode", state.mode === "wrong");
+    badge.classList.toggle("topic-mode", state.mode === "topic");
   }
 
   function renderFigures(list, className) {
@@ -2914,7 +2986,7 @@ window.QUESTION_BANK = {
       actions.className = "submit-actions";
       actions.innerHTML = `<button class="btn btn-outline" id="btn-filter-wrong">${state.wrongFilter ? "显示全部题目" : "只看错题"}</button>
         <button class="btn btn-secondary" id="btn-wrong-again">错题重练</button>
-        <button class="btn btn-primary" id="btn-again">再抽一套</button>`;
+        <button class="btn btn-primary" id="btn-again">${state.mode === "topic" ? "再抽一套专题" : "再抽一套"}</button>`;
       $("submit-bar").appendChild(actions);
     }
     applyWrongFilter();
@@ -2933,7 +3005,7 @@ window.QUESTION_BANK = {
     const total = state.questions.length;
     const rate = total ? Math.round(right / total * 100) : 0;
     const wrongQs = state.questions.filter(q => state.statuses[q.id] === "wrong");
-    const byType = TYPES.map(t => {
+    const byType = visibleTypes().map(t => {
       const qs = state.questions.filter(q => q.type === t);
       const r = qs.filter(q => state.statuses[q.id] === "right").length;
       return `<span class="res-badge ${r === qs.length ? "ok" : "bad"}">${META[t].short} ${r}/${qs.length}</span>`;
@@ -2961,7 +3033,7 @@ window.QUESTION_BANK = {
       <div class="result-actions">
         <button class="btn btn-outline btn-sm" id="btn-filter-wrong">${state.wrongFilter ? "显示全部题目" : "只看错题"}</button>
         <button class="btn btn-secondary btn-sm" id="btn-wrong-again">错题重练</button>
-        <button class="btn btn-primary btn-sm" id="btn-again">再抽一套</button>
+        <button class="btn btn-primary btn-sm" id="btn-again">${state.mode === "topic" ? "再抽一套专题" : "再抽一套"}</button>
       </div>
       <p class="result-note">提示：填空、名词解释、简答与计算题先按参考答案关键词初判；若你的表述不同但内容正确，可点击每题下方「判为正确」修正，错题速览与错题本会实时更新。</p>`;
     $("result-banner").classList.remove("hidden");
@@ -2981,7 +3053,7 @@ window.QUESTION_BANK = {
     save(KEY_WRONG, Array.from(wrongIds));
     const right = state.questions.filter(q => state.statuses[q.id] === "right").length;
     const history = load(KEY_HISTORY, []);
-    history.unshift({ ts: Date.now(), mode: state.mode, total: state.questions.length, right, wrong: state.questions.length - right, durationSec: state.elapsedSec });
+    history.unshift({ ts: Date.now(), mode: state.mode, topicType: state.topicType, total: state.questions.length, right, wrong: state.questions.length - right, durationSec: state.elapsedSec });
     save(KEY_HISTORY, history.slice(0, 30));
     renderQuiz();
     renderResultBanner();
@@ -3032,7 +3104,11 @@ window.QUESTION_BANK = {
       if (!load(KEY_WRONG, []).length) { showToast("错题本为空，先完成一套练习吧"); return; }
       startQuiz("wrong");
     });
-    $("btn-new-set").addEventListener("click", () => startQuiz("random"));
+    $("btn-new-set").addEventListener("click", () => startQuiz(state.mode, state.topicType));
+    $("topic-grid").addEventListener("click", e => {
+      const btn = e.target.closest("[data-topic]");
+      if (btn) startQuiz("topic", btn.dataset.topic);
+    });
     $("btn-back-home").addEventListener("click", () => { stopTimer(); renderHome(); });
     $("btn-submit").addEventListener("click", submitQuiz);
 
@@ -3077,7 +3153,7 @@ window.QUESTION_BANK = {
 
     document.addEventListener("click", e => {
       const id = e.target.id;
-      if (id === "btn-again") { startQuiz("random"); return; }
+      if (id === "btn-again") { startQuiz(state.mode, state.topicType); return; }
       if (id === "btn-wrong-again") {
         if (!load(KEY_WRONG, []).length) { showToast("当前没有错题"); return; }
         startQuiz("wrong"); return;
@@ -3103,6 +3179,7 @@ window.QUESTION_BANK = {
   const savedTheme = load(KEY_THEME, "light");
   document.documentElement.setAttribute("data-theme", savedTheme);
   renderQuota();
+  renderTopicGrid();
   renderHome();
   bindEvents();
 })();
