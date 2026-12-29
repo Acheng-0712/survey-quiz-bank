@@ -194,6 +194,33 @@ button { cursor: pointer; }
 .topic-quota b { font-size: 20px; color: var(--primary); font-weight: 750; margin-right: 2px; }
 .topic-card .btn { margin-top: auto; width: 100%; padding: 7px 10px; font-size: 13px; }
 
+/* 全覆盖练习 */
+.full-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.full-card {
+  display: flex; flex-direction: column; gap: 8px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 14px 15px 13px;
+}
+.full-card.all-types {
+  grid-column: 1 / -1;
+  background: linear-gradient(120deg, var(--primary-soft), var(--teal-soft));
+  border-color: color-mix(in srgb, var(--primary) 28%, var(--border));
+  flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;
+}
+.full-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.full-name { font-size: 15px; font-weight: 700; margin: 0; }
+.full-total { font-size: 12px; color: var(--text-3); white-space: nowrap; }
+.full-total b { font-size: 17px; color: var(--primary); font-weight: 750; }
+.full-cover-text { font-size: 11.5px; color: var(--text-3); }
+.full-bar { height: 6px; background: var(--border); border-radius: 999px; overflow: hidden; }
+.full-bar-fill { height: 100%; background: linear-gradient(90deg, var(--primary), var(--teal)); border-radius: 999px; transition: width .25s ease; }
+.full-actions { display: flex; gap: 8px; margin-top: auto; }
+.full-actions .btn { flex: 1; padding: 6px 8px; font-size: 12.5px; }
+.all-types .full-info { min-width: 180px; flex: 1; }
+.all-types .all-types-title { font-size: 16px; font-weight: 750; margin: 0 0 3px; }
+.all-types .full-actions { margin-top: 0; flex: none; }
+.all-types .full-actions .btn { padding: 8px 14px; font-size: 13px; }
+
 /* 首页面板 */
 .home-columns { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; }
 .panel {
@@ -444,6 +471,7 @@ button { cursor: pointer; }
   .hero-art { display: none; }
   .stats-grid { grid-template-columns: repeat(2, 1fr); }
   .topic-grid { grid-template-columns: repeat(3, 1fr); }
+  .full-grid { grid-template-columns: repeat(2, 1fr); }
   .home-columns { grid-template-columns: 1fr; }
 }
 @media (max-width: 560px) {
@@ -453,6 +481,9 @@ button { cursor: pointer; }
   .topic-section { padding: 16px 14px; }
   .topic-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
   .topic-card { padding: 12px; }
+  .full-grid { grid-template-columns: 1fr; gap: 10px; }
+  .full-card.all-types { flex-direction: column; align-items: stretch; }
+  .all-types .full-actions .btn { flex: 1; }
   .hero { padding: 24px 20px; }
   .q-card { padding: 16px 16px 18px; }
   .submit-bar { flex-direction: column; align-items: stretch; }
@@ -535,6 +566,17 @@ button { cursor: pointer; }
         <div class="topic-grid" id="topic-grid"></div>
       </section>
 
+      <section class="topic-section full-section" id="full-section">
+        <div class="panel-head">
+          <div>
+            <h2>全覆盖练习</h2>
+            <p class="panel-sub">按题型刷完题库全部题目 · 自动记录覆盖进度，支持只练未覆盖</p>
+          </div>
+          <span class="topic-multiplier" id="full-progress-summary">覆盖 0 / 0</span>
+        </div>
+        <div class="full-grid" id="full-grid"></div>
+      </section>
+
       <div class="home-columns">
         <div class="panel">
           <div class="panel-head">
@@ -545,6 +587,7 @@ button { cursor: pointer; }
             <li><span class="rule-dot"></span><div><strong>提交后显示错题</strong><p>选择题按标准答案自动判分；填空与主答题按参考答案关键词初判，并可在每道题下方自行「判定为正确 / 判定为错误」，错题列表实时同步。</p></div></li>
             <li><span class="rule-dot"></span><div><strong>全部题目给答案与解析</strong><p>交卷后每道题下方均展示你的作答、参考答案与详细解析（含计算步骤与答题要点），错题本自动保存在本机浏览器中。</p></div></li>
             <li><span class="rule-dot"></span><div><strong>五大题型专题训练</strong><p>首页「专题训练」按题型单独开卷，题量均为正常组卷的 3 倍（15 填空 / 15 选择 / 9 名词解释 / 9 简答 / 6 计算），同样支持交卷看错题、答案与解析。</p></div></li>
+            <li><span class="rule-dot"></span><div><strong>每个题型全覆盖</strong><p>首页「全覆盖练习」可一次刷完某个题型的全部题目，或刷完全部 144 题；交卷后自动记录已练题目，随时用「只练未覆盖」补齐遗漏。</p></div></li>
           </ul>
         </div>
         <div class="panel">
@@ -2654,15 +2697,25 @@ window.QUESTION_BANK = {
     short: { label: "简答题", short: "简答", quota: 3, color: "#d97706" },
     calc: { label: "计算题", short: "计算", quota: 2, color: "#dc2626" },
   };
-  const visibleTypes = () => state.mode === "topic" ? [state.topicType] : TYPES;
-  function modeLabel(mode, topicType) {
+  const visibleTypes = () => {
+    if (state.mode === "topic") return [state.topicType];
+    if (state.mode === "full") return state.fullTypes || TYPES;
+    return TYPES;
+  };
+  function modeLabel(mode, topicType, opts) {
     if (mode === "wrong") return "错题重练";
     if (mode === "topic" && topicType && META[topicType]) return META[topicType].label + "专题";
+    if (mode === "full") {
+      const types = opts && opts.fullTypes ? opts.fullTypes : TYPES;
+      const scope = types.length === TYPES.length ? "全题型" : META[types[0]].label;
+      return scope + (opts && opts.onlyUncovered ? "未覆盖补练" : "全覆盖");
+    }
     return "随机组卷";
   }
   const KEY_WRONG = "shiti_survey_wrong_v1";
   const KEY_HISTORY = "shiti_survey_history_v1";
   const KEY_THEME = "shiti_survey_theme_v1";
+  const KEY_COVERAGE = "shiti_survey_coverage_v1";
 
   const byId = Object.fromEntries(BANK.questions.map(q => [q.id, q]));
   const pools = Object.fromEntries(TYPES.map(t => [t, BANK.questions.filter(q => q.type === t)]));
@@ -2670,6 +2723,8 @@ window.QUESTION_BANK = {
   const state = {
     mode: "random",
     topicType: null,
+    fullTypes: null,
+    onlyUncovered: false,
     questions: [],
     answers: {},
     statuses: {},
@@ -2754,7 +2809,17 @@ window.QUESTION_BANK = {
     return { status: (score >= threshold && text.length >= minLen) ? "right" : "wrong", score };
   }
 
-  function sampleQuestions(mode, topicType = null) {
+  function sampleQuestions(mode, topicType = null, opts = {}) {
+    if (mode === "full") {
+      const types = opts.fullTypes && opts.fullTypes.length ? opts.fullTypes : TYPES;
+      let list = types.flatMap(t => pools[t]);
+      if (opts.onlyUncovered) {
+        const cov = load(KEY_COVERAGE, {});
+        const done = new Set(Object.values(cov).flat());
+        list = list.filter(q => !done.has(q.id));
+      }
+      return { questions: list, supplemented: false };
+    }
     if (mode === "topic" && topicType && META[topicType]) {
       const quota = META[topicType].quota * SPECIAL_MULTIPLIER;
       return { questions: shuffle(pools[topicType]).slice(0, quota), supplemented: false };
@@ -2828,6 +2893,42 @@ window.QUESTION_BANK = {
     }).join("");
   }
 
+  function renderFullGrid() {
+    const cov = load(KEY_COVERAGE, {});
+    const doneAll = new Set(Object.values(cov).flat()).size;
+    const total = BANK.questions.length;
+    const leftAll = total - doneAll;
+    const pctAll = total ? Math.round(doneAll / total * 100) : 0;
+    $("full-progress-summary").textContent = `已覆盖 ${doneAll} / ${total}`;
+    const cards = [`<div class="full-card all-types">
+      <div class="full-info">
+        <h3 class="all-types-title">全题型全覆盖 · ${total} 题</h3>
+        <div class="full-bar"><div class="full-bar-fill" style="width:${pctAll}%"></div></div>
+        <div class="full-cover-text">已覆盖 ${doneAll} / ${total} · 未覆盖 ${leftAll} 题</div>
+      </div>
+      <div class="full-actions">
+        <button class="btn btn-outline btn-sm" data-full="all" data-only="0">刷完全部 ${total} 题</button>
+        <button class="btn btn-primary btn-sm" data-full="all" data-only="1" ${leftAll ? "" : "disabled"}>只练未覆盖</button>
+      </div>
+    </div>`];
+    for (const t of TYPES) {
+      const list = pools[t];
+      const doneT = (cov[t] || []).length;
+      const leftT = list.length - doneT;
+      const pct = list.length ? Math.round(doneT / list.length * 100) : 0;
+      cards.push(`<div class="full-card">
+        <div class="full-card-head"><h3 class="full-name">${META[t].label}全覆盖</h3><span class="full-total"><b>${list.length}</b> 题</span></div>
+        <div class="full-bar"><div class="full-bar-fill" style="width:${pct}%"></div></div>
+        <div class="full-cover-text">已覆盖 ${doneT}/${list.length} · 未覆盖 ${leftT}</div>
+        <div class="full-actions">
+          <button class="btn btn-outline btn-sm" data-full="${t}" data-only="0">全部刷一遍</button>
+          <button class="btn btn-secondary btn-sm" data-full="${t}" data-only="1" ${leftT ? "" : "disabled"}>只练未覆盖</button>
+        </div>
+      </div>`);
+    }
+    $("full-grid").innerHTML = cards.join("");
+  }
+
   function renderHome() {
     const wrongIds = load(KEY_WRONG, []);
     const history = load(KEY_HISTORY, []);
@@ -2846,21 +2947,33 @@ window.QUESTION_BANK = {
     $("history-list").innerHTML = history.length ? history.slice(0, 5).map(h => {
       const d = new Date(h.ts);
       const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-      return `<div class="history-item"><div class="hi-left"><span class="hi-title">${modeLabel(h.mode, h.topicType)} · 用时 ${formatTime(h.durationSec || 0)}</span><span class="hi-date">${date} · 错题 ${h.wrong} 题</span></div><span class="hi-score">${h.right}/${h.total}<small> 正确</small></span></div>`;
+      return `<div class="history-item"><div class="hi-left"><span class="hi-title">${modeLabel(h.mode, h.topicType, h)} · 用时 ${formatTime(h.durationSec || 0)}</span><span class="hi-date">${date} · 错题 ${h.wrong} 题</span></div><span class="hi-score">${h.right}/${h.total}<small> 正确</small></span></div>`;
     }).join("") : `<div class="empty-hint">还没有练习记录，点击上方「开始刷题」生成第一套卷</div>`;
 
     $("btn-wrong-practice").disabled = wrongIds.length === 0;
     $("btn-wrong-practice").title = wrongIds.length ? `从 ${wrongIds.length} 道错题中按题型抽题` : "错题本为空，先完成一套练习吧";
     $("btn-new-set").classList.add("hidden");
+    renderFullGrid();
     $("view-home").classList.remove("hidden");
     $("view-quiz").classList.add("hidden");
   }
 
-  function startQuiz(mode, topicType = null) {
+  function restartCurrent() {
+    if (state.mode === "full") {
+      startQuiz("full", state.topicType, { fullTypes: state.fullTypes, onlyUncovered: state.onlyUncovered });
+    } else {
+      startQuiz(state.mode, state.topicType);
+    }
+  }
+
+  function startQuiz(mode, topicType = null, opts = {}) {
     stopTimer();
-    const { questions, supplemented } = sampleQuestions(mode, topicType);
+    const { questions, supplemented } = sampleQuestions(mode, topicType, opts);
+    if (!questions.length) { showToast("该范围内的题目已全部覆盖，无需再练"); return; }
     state.mode = mode;
     state.topicType = topicType;
+    state.fullTypes = opts.fullTypes || null;
+    state.onlyUncovered = !!opts.onlyUncovered;
     state.questions = questions;
     state.answers = {};
     state.statuses = {};
@@ -2895,9 +3008,9 @@ window.QUESTION_BANK = {
     $("progress-total").textContent = total;
     $("progress-fill").style.width = (total ? done / total * 100 : 0) + "%";
     const badge = $("mode-badge");
-    badge.textContent = modeLabel(state.mode, state.topicType);
+    badge.textContent = modeLabel(state.mode, state.topicType, state);
     badge.classList.toggle("wrong-mode", state.mode === "wrong");
-    badge.classList.toggle("topic-mode", state.mode === "topic");
+    badge.classList.toggle("topic-mode", state.mode === "topic" || state.mode === "full");
   }
 
   function renderFigures(list, className) {
@@ -2986,7 +3099,7 @@ window.QUESTION_BANK = {
       actions.className = "submit-actions";
       actions.innerHTML = `<button class="btn btn-outline" id="btn-filter-wrong">${state.wrongFilter ? "显示全部题目" : "只看错题"}</button>
         <button class="btn btn-secondary" id="btn-wrong-again">错题重练</button>
-        <button class="btn btn-primary" id="btn-again">${state.mode === "topic" ? "再抽一套专题" : "再抽一套"}</button>`;
+        <button class="btn btn-primary" id="btn-again">${state.mode === "full" ? "再刷一遍" : (state.mode === "topic" ? "再抽一套专题" : "再抽一套")}</button>`;
       $("submit-bar").appendChild(actions);
     }
     applyWrongFilter();
@@ -3033,7 +3146,7 @@ window.QUESTION_BANK = {
       <div class="result-actions">
         <button class="btn btn-outline btn-sm" id="btn-filter-wrong">${state.wrongFilter ? "显示全部题目" : "只看错题"}</button>
         <button class="btn btn-secondary btn-sm" id="btn-wrong-again">错题重练</button>
-        <button class="btn btn-primary btn-sm" id="btn-again">${state.mode === "topic" ? "再抽一套专题" : "再抽一套"}</button>
+        <button class="btn btn-primary btn-sm" id="btn-again">${state.mode === "full" ? "再刷一遍" : (state.mode === "topic" ? "再抽一套专题" : "再抽一套")}</button>
       </div>
       <p class="result-note">提示：填空、名词解释、简答与计算题先按参考答案关键词初判；若你的表述不同但内容正确，可点击每题下方「判为正确」修正，错题速览与错题本会实时更新。</p>`;
     $("result-banner").classList.remove("hidden");
@@ -3051,9 +3164,16 @@ window.QUESTION_BANK = {
       else wrongIds.delete(q.id);
     }
     save(KEY_WRONG, Array.from(wrongIds));
+    const cov = load(KEY_COVERAGE, {});
+    for (const q of state.questions) {
+      const set = new Set(cov[q.type] || []);
+      set.add(q.id);
+      cov[q.type] = Array.from(set);
+    }
+    save(KEY_COVERAGE, cov);
     const right = state.questions.filter(q => state.statuses[q.id] === "right").length;
     const history = load(KEY_HISTORY, []);
-    history.unshift({ ts: Date.now(), mode: state.mode, topicType: state.topicType, total: state.questions.length, right, wrong: state.questions.length - right, durationSec: state.elapsedSec });
+    history.unshift({ ts: Date.now(), mode: state.mode, topicType: state.topicType, fullTypes: state.fullTypes, onlyUncovered: state.onlyUncovered, total: state.questions.length, right, wrong: state.questions.length - right, durationSec: state.elapsedSec });
     save(KEY_HISTORY, history.slice(0, 30));
     renderQuiz();
     renderResultBanner();
@@ -3104,10 +3224,18 @@ window.QUESTION_BANK = {
       if (!load(KEY_WRONG, []).length) { showToast("错题本为空，先完成一套练习吧"); return; }
       startQuiz("wrong");
     });
-    $("btn-new-set").addEventListener("click", () => startQuiz(state.mode, state.topicType));
+    $("btn-new-set").addEventListener("click", restartCurrent);
     $("topic-grid").addEventListener("click", e => {
       const btn = e.target.closest("[data-topic]");
       if (btn) startQuiz("topic", btn.dataset.topic);
+    });
+    $("full-grid").addEventListener("click", e => {
+      const btn = e.target.closest("[data-full]");
+      if (!btn || btn.disabled) return;
+      const key = btn.dataset.full;
+      const onlyUncovered = btn.dataset.only === "1";
+      if (key === "all") startQuiz("full", null, { fullTypes: TYPES, onlyUncovered });
+      else startQuiz("full", key, { fullTypes: [key], onlyUncovered });
     });
     $("btn-back-home").addEventListener("click", () => { stopTimer(); renderHome(); });
     $("btn-submit").addEventListener("click", submitQuiz);
@@ -3153,7 +3281,7 @@ window.QUESTION_BANK = {
 
     document.addEventListener("click", e => {
       const id = e.target.id;
-      if (id === "btn-again") { startQuiz(state.mode, state.topicType); return; }
+      if (id === "btn-again") { restartCurrent(); return; }
       if (id === "btn-wrong-again") {
         if (!load(KEY_WRONG, []).length) { showToast("当前没有错题"); return; }
         startQuiz("wrong"); return;
@@ -3180,6 +3308,7 @@ window.QUESTION_BANK = {
   document.documentElement.setAttribute("data-theme", savedTheme);
   renderQuota();
   renderTopicGrid();
+  renderFullGrid();
   renderHome();
   bindEvents();
 })();
